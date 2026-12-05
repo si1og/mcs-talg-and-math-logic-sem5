@@ -21,6 +21,10 @@ import javax.swing.JPanel;
 
 /** Checks the XML using Logisim's own propagation and clock engine. */
 public class VerifyClock {
+    private static final int NOTE_TICKS = 16;
+    private static final int MELODY_TICKS = 4 * NOTE_TICKS;
+    private static final int ALARM_PASSES = 8;
+
     private static final int[][] NEXT = {
         {6, 0, 1}, {1, 1, 2}, {2, 2, 3}, {3, 3, 4}, {4, 4, 0},
         {5, 0, 1}, {8, 7, 6}, {0, 6, 7}, {12, 8, 9},
@@ -123,6 +127,28 @@ public class VerifyClock {
         for (char button : buttons.toCharArray()) {
             key(button);
         }
+    }
+
+    private void clickBetweenTicks(String button) {
+        set(button, 1);
+        propagate();
+        set(button, 0);
+        propagate();
+        cycles(2);
+    }
+
+    private void verifyShortClicks() {
+        reset();
+        clickBetweenTicks("A");
+        expect("State", 6, "A click entirely between rising edges is captured");
+        clickBetweenTicks("A");
+        expect("State", 8, "the next short A click is captured too");
+        clickBetweenTicks("C");
+        expect("State", 9, "short C click opens alarm settings");
+        clickBetweenTicks("B");
+        cycles(6);
+        expect("AlarmTime", 0x0100, "short B click increases alarm hours exactly once");
+        System.out.println("Buttons: short mouse clicks between clock edges passed.");
     }
 
     private void pressB(int times) {
@@ -323,7 +349,7 @@ public class VerifyClock {
         reset();
         set("A", 1);
         propagate();
-        cycles(2);
+        cycles(1);
         expect("State", 0, "mouse event is pending");
         type("c");
         cycles(1);
@@ -347,11 +373,14 @@ public class VerifyClock {
         expectLed("AlarmSound", 1, "enabled alarm at midnight");
         expectLed("HourSound", 0, "alarm overrides the hourly melody");
         expect("ToneHz", 784, "alarm melody 2, first pitch");
-        cycles(256);
+        cycles(NOTE_TICKS);
         expect("ToneHz", 659, "alarm melody 2, second pitch");
-        cycles(512);
+        cycles(2 * NOTE_TICKS);
         expect("ToneHz", 392, "alarm melody 2, last pitch");
-        cycles(256);
+        cycles(NOTE_TICKS);
+        expectLed("AlarmSound", 1, "alarm sounds after the first pass");
+        expect("ToneHz", 784, "alarm repeats from the first pitch");
+        cycles((ALARM_PASSES - 1) * MELODY_TICKS);
         expectLed("AlarmSound", 0, "alarm sound ends");
 
         reset();
@@ -413,27 +442,37 @@ public class VerifyClock {
             {523, 659, 784, 1047}, {784, 659, 523, 392},
             {440, 523, 587, 659}, {659, 784, 659, 523}
         };
-        for (int tune = 0; tune < pitches.length; tune++) {
-            set("Reset", 1);
-            set("AlarmOn", 1);
-            set("AlarmEvent", 0);
-            set("AlarmTune", tune);
-            propagate();
-            clockInputCycles(1);
-            set("Reset", 0);
-            set("AlarmEvent", 1);
-            propagate();
-            clockInputCycles(1);
-            set("AlarmEvent", 0);
-            propagate();
-            for (int note = 0; note < pitches[tune].length; note++) {
-                expect("ToneHz", pitches[tune][note], "tune " + (tune + 1) + ", note " + (note + 1));
-                expect("Playing", 1, "playing selected note");
-                clockInputCycles(256);
+        for (boolean alarm : new boolean[] {false, true}) {
+            String event = alarm ? "AlarmEvent" : "NewHour";
+            String tunePin = alarm ? "AlarmTune" : "HourTune";
+            int repeats = alarm ? ALARM_PASSES : 1;
+            for (int tune = 0; tune < pitches.length; tune++) {
+                set("Reset", 1);
+                set("AlarmOn", 1);
+                set(event, 0);
+                set(tunePin, tune);
+                propagate();
+                clockInputCycles(1);
+                set("Reset", 0);
+                set(event, 1);
+                propagate();
+                clockInputCycles(1);
+                set(event, 0);
+                propagate();
+                for (int repeat = 0; repeat < repeats; repeat++) {
+                    for (int note = 0; note < pitches[tune].length; note++) {
+                        expect("ToneHz", pitches[tune][note], "tune " + (tune + 1) + ", note " + (note + 1));
+                        expect("Playing", 1, "playing selected note");
+                        clockInputCycles(NOTE_TICKS - 1);
+                        expect("ToneHz", pitches[tune][note], "pitch stays until the end of the note");
+                        expect("Playing", 1, "still playing on the last tick of the note");
+                        clockInputCycles(1);
+                    }
+                }
+                expect("Playing", 0, "playback ends after " + repeats + " passes");
             }
-            expect("Playing", 0, "playback ends after four notes");
         }
-        System.out.println("Melody Player: all sixteen pitches and playback duration passed.");
+        System.out.println("Melody Player: all pitches, eight alarm passes and one hourly pass passed.");
     }
 
     public static void main(String[] args) {
@@ -453,6 +492,7 @@ public class VerifyClock {
             new VerifyClock(project, "Timebase").verifyTimebase();
             new VerifyClock(project, "Melody_Player").verifyPitches();
             var clock = new VerifyClock(project, "Clock37");
+            clock.verifyShortClicks();
             clock.verifyCorrection();
             clock.verifyReadout();
             clock.verifyKeyboard();

@@ -977,13 +977,8 @@
       <circ-port dir="in" pin="150,100" x="50" y="100"/>
       <circ-port dir="in" pin="150,120" x="50" y="120"/>
       <circ-port dir="in" pin="150,80" x="50" y="80"/>
-      <circ-port dir="out" pin="1520,470" x="210" y="80"/>
+      <circ-port dir="out" pin="1270,210" x="210" y="80"/>
     </appear>
-    <comp lib="1" loc="(1050,330)" name="Tunnel">
-      <a name="facing" val="west"/>
-      <a name="label" val="K1_0"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
     <comp lib="1" loc="(150,100)" name="Pin">
       <a name="appearance" val="classic"/>
       <a name="label" val="Clk"/>
@@ -999,7 +994,7 @@
       <a name="label" val="Raw"/>
       <a name="labelfont" val="SansSerif plain 12"/>
     </comp>
-    <comp lib="1" loc="(1520,470)" name="Pin">
+    <comp lib="1" loc="(1270,210)" name="Pin">
       <a name="appearance" val="classic"/>
       <a name="facing" val="west"/>
       <a name="label" val="Pulse"/>
@@ -1007,156 +1002,129 @@
       <a name="labelloc" val="east"/>
       <a name="type" val="output"/>
     </comp>
-    <comp lib="1" loc="(420,190)" name="Constant">
+    <comp lib="0" loc="(115,42)" name="Text">
+      <a name="text" val="Входы"/>
+      <a name="halign" val="left"/>
+      <a name="font" val="SansSerif bold 14"/>
+    </comp>
+    <comp lib="0" loc="(300,42)" name="Text">
+      <a name="text" val="Запоминание нажатия"/>
+      <a name="halign" val="left"/>
+      <a name="font" val="SansSerif bold 14"/>
+    </comp>
+    <comp lib="0" loc="(560,42)" name="Text">
+      <a name="text" val="Синхронизация с Clk"/>
+      <a name="halign" val="left"/>
+      <a name="font" val="SansSerif bold 14"/>
+    </comp>
+    <comp lib="0" loc="(1010,42)" name="Text">
+      <a name="text" val="Один импульс на нажатие"/>
+      <a name="halign" val="left"/>
+      <a name="font" val="SansSerif bold 14"/>
+    </comp>
+    <comp lib="1" loc="(170,100)" name="Tunnel">
+      <a name="label" val="Clk"/>
+      <a name="facing" val="west"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
+    </comp>
+    <wire from="(150,100)" to="(170,100)"/>
+    <comp lib="1" loc="(170,120)" name="Tunnel">
+      <a name="label" val="Reset"/>
+      <a name="facing" val="west"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
+    </comp>
+    <wire from="(150,120)" to="(170,120)"/>
+    <comp lib="1" loc="(150,160)" name="Constant">
       <a name="value" val="0x0"/>
     </comp>
-    <comp lib="1" loc="(430,190)" name="Tunnel">
-      <a name="label" val="K1_0"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <comp lib="1" loc="(770,180)" name="Tunnel">
+    <comp lib="1" loc="(170,160)" name="Tunnel">
+      <a name="label" val="Zero"/>
       <a name="facing" val="west"/>
-      <a name="label" val="K1_0"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="1" loc="(670,330)" name="Tunnel">
-      <a name="facing" val="east"/>
-      <a name="label" val="K1_0"/>
+    <wire from="(150,160)" to="(170,160)"/>
+    <comp lib="5" loc="(390,180)" name="D Flip-Flop">
+      <a name="appearance" val="logisim_evolution"/>
+      <a name="label" val="Captured"/>
+    </comp>
+    <comp lib="1" loc="(410,150)" name="Tunnel">
+      <a name="label" val="Zero"/>
+      <a name="facing" val="south"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="2" loc="(1000,180)" name="XOR Gate"/>
-    <comp lib="2" loc="(1260,340)" name="NOT Gate"/>
-    <comp lib="2" loc="(1270,180)" name="NOT Gate"/>
-    <comp lib="2" loc="(1420,470)" name="AND Gate"/>
-    <comp lib="3" loc="(420,340)" name="Multiplexer"/>
-    <comp lib="5" loc="(700,190)" name="D Flip-Flop">
-      <a name="appearance" val="logisim_evolution"/>
-      <a name="label" val="Sample"/>
+    <wire from="(410,150)" to="(410,180)"/>
+    <comp lib="1" loc="(410,260)" name="Tunnel">
+      <a name="label" val="Reset"/>
+      <a name="facing" val="north"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="5" loc="(700,340)" name="D Flip-Flop">
+    <wire from="(410,240)" to="(410,260)"/>
+    <comp lib="5" loc="(650,180)" name="D Flip-Flop">
       <a name="appearance" val="logisim_evolution"/>
-      <a name="label" val="Stable"/>
+      <a name="label" val="Sampled"/>
     </comp>
-    <comp lib="5" loc="(980,340)" name="D Flip-Flop">
+    <comp lib="1" loc="(670,150)" name="Tunnel">
+      <a name="label" val="Zero"/>
+      <a name="facing" val="south"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
+    </comp>
+    <wire from="(670,150)" to="(670,180)"/>
+    <comp lib="1" loc="(670,260)" name="Tunnel">
+      <a name="label" val="Reset"/>
+      <a name="facing" val="north"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
+    </comp>
+    <wire from="(670,240)" to="(670,260)"/>
+    <comp lib="5" loc="(900,180)" name="D Flip-Flop">
       <a name="appearance" val="logisim_evolution"/>
       <a name="label" val="Previous"/>
     </comp>
-    <comp lib="0" name="Text" loc="(750,140)">
-      <a name="halign" val="left"/>
-      <a name="font" val="SansSerif bold 14"/>
-      <a name="text" val="Сравнение двух отсчётов"/>
-    </comp>
-    <comp lib="0" name="Text" loc="(400,280)">
-      <a name="halign" val="left"/>
-      <a name="font" val="SansSerif bold 14"/>
-      <a name="text" val="Подтверждение уровня"/>
-    </comp>
-    <comp lib="0" name="Text" loc="(1070,455)">
-      <a name="halign" val="left"/>
-      <a name="font" val="SansSerif bold 14"/>
-      <a name="text" val="Импульс на нажатие"/>
-    </comp>
-    <comp lib="1" name="Tunnel" loc="(170,100)">
-      <a name="label" val="Clk"/>
-      <a name="facing" val="west"/>
+    <comp lib="1" loc="(920,150)" name="Tunnel">
+      <a name="label" val="Zero"/>
+      <a name="facing" val="south"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="1" name="Tunnel" loc="(670,240)">
-      <a name="label" val="Clk"/>
-      <a name="facing" val="east"/>
+    <wire from="(920,150)" to="(920,180)"/>
+    <comp lib="1" loc="(920,260)" name="Tunnel">
+      <a name="label" val="Reset"/>
+      <a name="facing" val="north"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="1" name="Tunnel" loc="(670,390)">
+    <wire from="(920,240)" to="(920,260)"/>
+    <wire from="(150,80)" to="(250,80)"/>
+    <wire from="(250,80)" to="(250,230)"/>
+    <wire from="(250,230)" to="(380,230)"/>
+    <wire from="(440,230)" to="(460,230)"/>
+    <wire from="(460,230)" to="(460,300)"/>
+    <wire from="(320,300)" to="(460,300)"/>
+    <wire from="(320,190)" to="(320,300)"/>
+    <wire from="(320,190)" to="(380,190)"/>
+    <wire from="(440,190)" to="(640,190)"/>
+    <comp lib="1" loc="(620,230)" name="Tunnel">
       <a name="label" val="Clk"/>
       <a name="facing" val="east"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="1" name="Tunnel" loc="(950,390)">
+    <wire from="(620,230)" to="(640,230)"/>
+    <comp lib="1" loc="(870,230)" name="Tunnel">
       <a name="label" val="Clk"/>
       <a name="facing" val="east"/>
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
-    <comp lib="1" name="Tunnel" loc="(170,120)">
-      <a name="label" val="Reset"/>
-      <a name="facing" val="west"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
+    <wire from="(870,230)" to="(890,230)"/>
+    <comp lib="2" loc="(1160,210)" name="XOR Gate">
+      <a name="inputs" val="2"/>
     </comp>
-    <comp lib="1" name="Tunnel" loc="(720,260)">
-      <a name="label" val="Reset"/>
-      <a name="facing" val="north"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <comp lib="1" name="Tunnel" loc="(720,420)">
-      <a name="label" val="Reset"/>
-      <a name="facing" val="north"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <comp lib="1" name="Tunnel" loc="(1000,420)">
-      <a name="label" val="Reset"/>
-      <a name="facing" val="north"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <comp lib="1" name="Tunnel" loc="(400,380)">
-      <a name="label" val="Equal"/>
-      <a name="facing" val="north"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <comp lib="1" name="Tunnel" loc="(1270,200)">
-      <a name="label" val="Equal"/>
-      <a name="facing" val="north"/>
-      <a name="labelfont" val="SansSerif plain 10"/>
-    </comp>
-    <wire from="(1000,180)" to="(1240,180)"/>
-    <wire from="(1000,330)" to="(1000,340)"/>
-    <wire from="(1000,400)" to="(1000,420)"/>
-    <wire from="(1030,350)" to="(1220,350)"/>
-    <wire from="(1220,340)" to="(1220,350)"/>
-    <wire from="(1220,340)" to="(1230,340)"/>
-    <wire from="(1260,340)" to="(1270,340)"/>
-    <wire from="(1270,340)" to="(1270,490)"/>
-    <wire from="(1270,490)" to="(1370,490)"/>
-    <wire from="(1360,310)" to="(1360,450)"/>
-    <wire from="(1360,450)" to="(1370,450)"/>
-    <wire from="(1420,470)" to="(1520,470)"/>
-    <wire from="(150,80)" to="(680,80)"/>
-    <wire from="(370,300)" to="(370,350)"/>
-    <wire from="(370,300)" to="(760,300)"/>
-    <wire from="(370,350)" to="(390,350)"/>
-    <wire from="(380,310)" to="(380,330)"/>
-    <wire from="(380,310)" to="(760,310)"/>
-    <wire from="(380,330)" to="(390,330)"/>
-    <wire from="(420,190)" to="(430,190)"/>
-    <wire from="(420,340)" to="(680,340)"/>
-    <wire from="(670,160)" to="(670,200)"/>
-    <wire from="(670,160)" to="(940,160)"/>
-    <wire from="(670,200)" to="(680,200)"/>
-    <wire from="(680,200)" to="(690,200)"/>
-    <wire from="(680,340)" to="(680,350)"/>
-    <wire from="(680,350)" to="(690,350)"/>
-    <wire from="(680,80)" to="(680,200)"/>
-    <wire from="(720,180)" to="(720,190)"/>
-    <wire from="(720,250)" to="(720,260)"/>
-    <wire from="(720,330)" to="(720,340)"/>
-    <wire from="(750,200)" to="(760,200)"/>
-    <wire from="(750,350)" to="(760,350)"/>
-    <wire from="(760,200)" to="(760,300)"/>
-    <wire from="(760,200)" to="(940,200)"/>
-    <wire from="(760,310)" to="(760,350)"/>
-    <wire from="(760,350)" to="(960,350)"/>
-    <wire from="(960,310)" to="(1360,310)"/>
-    <wire from="(960,310)" to="(960,350)"/>
-    <wire from="(960,350)" to="(970,350)"/>
-    <wire from="(150,100)" to="(170,100)"/>
-    <wire from="(150,120)" to="(170,120)"/>
-    <wire from="(400,360)" to="(400,380)"/>
-    <wire from="(670,240)" to="(690,240)"/>
-    <wire from="(670,330)" to="(720,330)"/>
-    <wire from="(670,390)" to="(690,390)"/>
-    <wire from="(720,180)" to="(770,180)"/>
-    <wire from="(720,400)" to="(720,420)"/>
-    <wire from="(950,390)" to="(970,390)"/>
-    <wire from="(1000,330)" to="(1050,330)"/>
-    <wire from="(1270,180)" to="(1270,200)"/>
+    <wire from="(700,190)" to="(780,190)"/>
+    <wire from="(780,190)" to="(890,190)"/>
+    <wire from="(780,110)" to="(780,190)"/>
+    <wire from="(780,110)" to="(1080,110)"/>
+    <wire from="(1080,110)" to="(1080,190)"/>
+    <wire from="(1080,190)" to="(1100,190)"/>
+    <wire from="(950,190)" to="(1000,190)"/>
+    <wire from="(1000,190)" to="(1000,230)"/>
+    <wire from="(1000,230)" to="(1100,230)"/>
+    <wire from="(1160,210)" to="(1270,210)"/>
   </circuit>
   <circuit name="Buttons">
     <a name="appearance" val="custom"/>
@@ -1186,7 +1154,7 @@
     <comp lib="0" loc="(365,115)" name="Text">
       <a name="font" val="SansSerif bold 14"/>
       <a name="halign" val="left"/>
-      <a name="text" val="Подавление дребезга"/>
+      <a name="text" val="Формирование импульсов кнопок"/>
     </comp>
     <comp lib="1" loc="(150,110)" name="Pin">
       <a name="appearance" val="classic"/>
@@ -6790,14 +6758,31 @@
       <a name="incoming" val="4"/>
       <a name="spacing" val="2"/>
     </comp>
-    <comp lib="1" loc="(1260,490)" name="Constant">
-      <a name="value" val="0x3ff"/>
-      <a name="width" val="10"/>
+    <comp lib="0" loc="(1130,464)" name="Text">
+      <a name="font" val="SansSerif bold 14"/>
+      <a name="halign" val="left"/>
+      <a name="text" val="Предел воспроизведения"/>
     </comp>
-    <comp lib="1" loc="(1270,490)" name="Tunnel">
-      <a name="label" val="K10_1023"/>
+    <comp lib="1" loc="(1150,490)" name="Constant">
+      <a name="value" val="0x03f"/>
+      <a name="width" val="9"/>
+    </comp>
+    <comp lib="1" loc="(1150,510)" name="Constant">
+      <a name="value" val="0x1ff"/>
+      <a name="width" val="9"/>
+    </comp>
+    <comp lib="3" loc="(1260,500)" name="Multiplexer">
+      <a name="width" val="9"/>
+    </comp>
+    <comp lib="1" loc="(1240,540)" name="Tunnel">
+      <a name="facing" val="north"/>
+      <a name="label" val="AlarmSource"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+    </comp>
+    <comp lib="1" loc="(1280,500)" name="Tunnel">
+      <a name="label" val="EndCount"/>
+      <a name="labelfont" val="SansSerif plain 10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(1280,780)" name="Tunnel">
       <a name="facing" val="south"/>
@@ -7016,13 +7001,13 @@
       <a name="facing" val="east"/>
       <a name="label" val="NoteClock"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(370,650)" name="Tunnel">
       <a name="facing" val="east"/>
-      <a name="label" val="K10_1023"/>
+      <a name="label" val="EndCount"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(380,1440)" name="Tunnel">
       <a name="facing" val="east"/>
@@ -7030,7 +7015,7 @@
       <a name="labelfont" val="SansSerif plain 10"/>
     </comp>
     <comp lib="1" loc="(420,940)" name="Constant">
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(640,1420)" name="Tunnel">
       <a name="facing" val="east"/>
@@ -7056,7 +7041,7 @@
       <a name="facing" val="east"/>
       <a name="label" val="NoteClock"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(660,480)" name="Tunnel">
       <a name="facing" val="east"/>
@@ -7106,7 +7091,7 @@
     <comp lib="1" loc="(770,1120)" name="Tunnel">
       <a name="label" val="NoteClock"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(890,510)" name="Tunnel">
       <a name="facing" val="east"/>
@@ -7157,7 +7142,7 @@
       <a name="facing" val="east"/>
       <a name="label" val="NoteClock"/>
       <a name="labelfont" val="SansSerif plain 10"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(970,490)" name="Tunnel">
       <a name="label" val="LatchedTune"/>
@@ -7165,21 +7150,21 @@
       <a name="width" val="2"/>
     </comp>
     <comp lib="1" loc="(980,1090)" name="Splitter">
+      <a name="bit0" val="0"/>
       <a name="bit1" val="0"/>
       <a name="bit2" val="0"/>
       <a name="bit3" val="0"/>
-      <a name="bit4" val="0"/>
-      <a name="bit5" val="0"/>
-      <a name="bit6" val="0"/>
-      <a name="bit7" val="0"/>
-      <a name="bit8" val="1"/>
-      <a name="bit9" val="1"/>
-      <a name="incoming" val="10"/>
+      <a name="bit4" val="1"/>
+      <a name="bit5" val="1"/>
+      <a name="bit6" val="none"/>
+      <a name="bit7" val="none"/>
+      <a name="bit8" val="none"/>
+      <a name="incoming" val="9"/>
       <a name="spacing" val="2"/>
     </comp>
     <comp lib="1" loc="(980,940)" name="Constant">
       <a name="value" val="0x0"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="1" loc="(990,1440)" name="Tunnel">
       <a name="label" val="HourSound"/>
@@ -7204,7 +7189,7 @@
     <comp lib="2" loc="(980,640)" name="AND Gate"/>
     <comp lib="2" loc="(980,790)" name="OR Gate"/>
     <comp lib="3" loc="(1260,940)" name="Multiplexer">
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="3" loc="(1410,1400)" name="Multiplexer">
       <a name="select" val="4"/>
@@ -7216,10 +7201,10 @@
     <comp lib="3" loc="(980,340)" name="Multiplexer"/>
     <comp lib="4" loc="(420,640)" name="Comparator">
       <a name="mode" val="unsigned"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="4" loc="(700,940)" name="Adder">
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="5" loc="(1190,330)" name="D Flip-Flop">
       <a name="appearance" val="logisim_evolution"/>
@@ -7231,7 +7216,7 @@
     <comp lib="5" loc="(700,1090)" name="Register">
       <a name="appearance" val="logisim_evolution"/>
       <a name="label" val="NoteClock"/>
-      <a name="width" val="10"/>
+      <a name="width" val="9"/>
     </comp>
     <comp lib="5" loc="(900,460)" name="Register">
       <a name="appearance" val="logisim_evolution"/>
@@ -7295,7 +7280,10 @@
     <wire from="(1240,800)" to="(1250,800)"/>
     <wire from="(1240,840)" to="(1250,840)"/>
     <wire from="(1240,960)" to="(1240,970)"/>
-    <wire from="(1260,490)" to="(1270,490)"/>
+    <wire from="(1150,490)" to="(1230,490)"/>
+    <wire from="(1150,510)" to="(1230,510)"/>
+    <wire from="(1240,520)" to="(1240,540)"/>
+    <wire from="(1260,500)" to="(1280,500)"/>
     <wire from="(1260,940)" to="(1280,940)"/>
     <wire from="(1280,1060)" to="(1290,1060)"/>
     <wire from="(1280,1080)" to="(1290,1080)"/>
