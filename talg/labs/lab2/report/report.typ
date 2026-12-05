@@ -1,4 +1,4 @@
-#import "@local/poly-report:0.1.0": report, report-outline
+#import "@local/poly-report:0.1.1": report, report-outline
 #import "figures/clock-automaton.typ": clock-automaton
 
 #show: report
@@ -19,6 +19,9 @@
 #pagebreak(weak: true)
 #include "sections/controller.typ"
 */
+
+#pagebreak(weak: true)
+#include "sections/karnaugh.typ"
 
 #page("a3", flipped: true, margin: 15mm, numbering: "1")[
   #metadata(none) <fig:clock-automaton>

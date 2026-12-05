@@ -259,8 +259,8 @@ public class VerifyClock {
         key('B');
         set("Auto", 1);
         propagate();
-        cycles(2048);
-        expect("Stopwatch", 0x0002, "automatic divider produces two seconds per 2048 rising edges");
+        cycles(256);
+        expect("Stopwatch", 0x0002, "automatic divider produces two seconds per 256 rising edges");
         System.out.println("Stopwatch: reset, run, pause, resume, return and automatic timebase passed.");
     }
 
@@ -388,6 +388,26 @@ public class VerifyClock {
         }
     }
 
+    private void verifyTimebase() {
+        set("Reset", 1);
+        set("Auto", 1);
+        set("ManualSec", 0);
+        propagate();
+        clockInputCycles(1);
+        set("Reset", 0);
+        propagate();
+
+        for (int second = 0; second < 2; second++) {
+            clockInputCycles(126);
+            expect("Second", 0, "no automatic pulse before the terminal count");
+            clockInputCycles(1);
+            expect("Second", 1, "automatic pulse at count 127");
+            clockInputCycles(1);
+            expect("Second", 0, "count wraps to zero after the 128th rising edge");
+        }
+        System.out.println("Timebase: one pulse per 128 rising edges passed.");
+    }
+
     private void verifyPitches() {
         int[][] pitches = {
             {523, 659, 784, 1047}, {784, 659, 523, 392},
@@ -430,6 +450,7 @@ public class VerifyClock {
             }
             var project = new Project(file);
             new VerifyClock(project, "Transition_Logic").verifyTransitions();
+            new VerifyClock(project, "Timebase").verifyTimebase();
             new VerifyClock(project, "Melody_Player").verifyPitches();
             var clock = new VerifyClock(project, "Clock37");
             clock.verifyCorrection();
