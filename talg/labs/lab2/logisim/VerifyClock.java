@@ -9,10 +9,15 @@ import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.std.wiring.Pin;
 import com.cburch.logisim.std.io.Button;
+import com.cburch.logisim.std.io.Keyboard;
 
-import java.io.File;
+import java.awt.event.KeyEvent;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import javax.swing.JPanel;
 
 /** Checks the XML using Logisim's own propagation and clock engine. */
 public class VerifyClock {
@@ -259,6 +264,77 @@ public class VerifyClock {
         System.out.println("Stopwatch: reset, run, pause, resume, return and automatic timebase passed.");
     }
 
+    private void verifyReadout() {
+        reset();
+        setTimeFromZero(23, 46);
+        var digits = state.getCircuit().getNonWires().stream()
+                .filter(component -> component.getFactory().getName().equals("Hex Digit Display"))
+                .sorted(Comparator.comparingInt(component -> component.getLocation().getX()))
+                .toList();
+        if (digits.size() != 4) {
+            throw new AssertionError("Expected four physical display digits");
+        }
+        int[] time = {2, 3, 4, 6};
+        for (int i = 0; i < digits.size(); i++) {
+            var input = digits.get(i).getEnd(0).getLocation();
+            checkValue(state.getValue(input), time[i], "Digit " + (i + 1), "physical readout of 23:46");
+        }
+        keys("BC");
+        for (int edited = 0; edited < digits.size(); edited++) {
+            for (int i = 0; i < digits.size(); i++) {
+                var input = digits.get(i).getEnd(1).getLocation();
+                checkValue(state.getValue(input), i == edited ? 1 : 0,
+                        "Digit marker " + (i + 1), "editing digit " + (edited + 1));
+            }
+            key('C');
+        }
+        System.out.println("Readout: all four physical digits and edit markers passed.");
+    }
+
+    private void type(String letters) {
+        var keyboard = state.getCircuit().getNonWires().stream()
+                .filter(component -> component.getFactory() instanceof Keyboard)
+                .findFirst().orElseThrow(() -> new AssertionError("Missing keyboard input"));
+        var input = new JPanel();
+        var poker = new Keyboard.Poker();
+        for (char letter : letters.toCharArray()) {
+            var event = new KeyEvent(input, KeyEvent.KEY_TYPED, 0, 0, KeyEvent.VK_UNDEFINED, letter);
+            poker.keyTyped(state.getInstanceState(keyboard), event);
+        }
+        state.markComponentAsDirty(keyboard);
+        propagate();
+    }
+
+    private void verifyKeyboard() {
+        reset();
+        type("aBa");
+        cycles(1);
+        expect("State", 6, "keyboard a selects the stopwatch");
+        cycles(1);
+        expect("State", 7, "keyboard B starts the stopwatch");
+        cycles(1);
+        expect("State", 0, "keyboard a pauses and returns to the clock");
+
+        type("Cbb?x");
+        cycles(5);
+        expect("State", 1, "keyboard C entered time correction");
+        expect("Time", 0x2000, "each repeated b is applied and other ASCII characters are ignored");
+
+        reset();
+        set("A", 1);
+        propagate();
+        cycles(2);
+        expect("State", 0, "mouse event is pending");
+        type("c");
+        cycles(1);
+        expect("State", 6, "mouse a has priority over simultaneous keyboard c");
+        set("A", 0);
+        propagate();
+        cycles(3);
+        expect("State", 6, "the lower-priority keystroke has been consumed");
+        System.out.println("Keyboard: case, repeated keys, ignored input and mouse priority passed.");
+    }
+
     private void verifySound() {
         reset();
         setTimeFromZero(23, 59);
@@ -303,6 +379,43 @@ public class VerifyClock {
         System.out.println("Alarm: setting, wraparound, both tunes and alarm priority passed.");
     }
 
+    private void clockInputCycles(int count) {
+        for (int i = 0; i < count; i++) {
+            set("Clk", 0);
+            propagate();
+            set("Clk", 1);
+            propagate();
+        }
+    }
+
+    private void verifyPitches() {
+        int[][] pitches = {
+            {523, 659, 784, 1047}, {784, 659, 523, 392},
+            {440, 523, 587, 659}, {659, 784, 659, 523}
+        };
+        for (int tune = 0; tune < pitches.length; tune++) {
+            set("Reset", 1);
+            set("AlarmOn", 1);
+            set("AlarmEvent", 0);
+            set("AlarmTune", tune);
+            propagate();
+            clockInputCycles(1);
+            set("Reset", 0);
+            set("AlarmEvent", 1);
+            propagate();
+            clockInputCycles(1);
+            set("AlarmEvent", 0);
+            propagate();
+            for (int note = 0; note < pitches[tune].length; note++) {
+                expect("ToneHz", pitches[tune][note], "tune " + (tune + 1) + ", note " + (note + 1));
+                expect("Playing", 1, "playing selected note");
+                clockInputCycles(256);
+            }
+            expect("Playing", 0, "playback ends after four notes");
+        }
+        System.out.println("Melody Player: all sixteen pitches and playback duration passed.");
+    }
+
     public static void main(String[] args) {
         Main.headless = true;
         try {
@@ -311,11 +424,17 @@ public class VerifyClock {
                     throw new IllegalArgumentException(message);
                 }
             };
-            LogisimFile file = loader.openLogisimFile(new File(args[0]));
+            LogisimFile file;
+            try (var source = Files.newInputStream(Path.of(args[0]))) {
+                file = loader.openLogisimFile(source);
+            }
             var project = new Project(file);
             new VerifyClock(project, "Transition_Logic").verifyTransitions();
+            new VerifyClock(project, "Melody_Player").verifyPitches();
             var clock = new VerifyClock(project, "Clock37");
             clock.verifyCorrection();
+            clock.verifyReadout();
+            clock.verifyKeyboard();
             clock.verifyStopwatch();
             clock.verifySound();
             System.exit(0);
