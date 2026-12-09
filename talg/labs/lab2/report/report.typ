@@ -1,10 +1,8 @@
-#import "@local/poly-report:0.1.1": report, report-outline
-#import "figures/clock-automaton.typ": clock-automaton
+#import "@local/poly-report:0.1.2": report, report-outline
 
 #show: report
 #set document(title: "Лабораторная работа № 2. Синтез электронных часов")
 #show figure.where(kind: table): set align(center)
-#show table: set par(justify: false, first-line-indent: 0pt)
 
 #set page(numbering: none)
 #include "tex/pages/title.typ"
@@ -30,14 +28,8 @@
 #pagebreak(weak: true)
 #include "sections/sources.typ"
 
-#page("a3", flipped: true, margin: 15mm, numbering: "1")[
-  #heading(numbering: none)[Приложение А. Граф управляющего автомата]
-  #metadata(none) <fig:clock-automaton>
-  #align(horizon, clock-automaton())
-]
-
 #page("a3", margin: 15mm, numbering: "1")[
-  #heading(numbering: none)[Приложение Б. Функциональная схема часов]
+  #heading(numbering: none)[Приложение А. Функциональная схема часов]
   #metadata(none) <fig:clock37-logisim>
   #align(center + horizon, image("figures/clock37-logisim.png", width: 100%))
 ]

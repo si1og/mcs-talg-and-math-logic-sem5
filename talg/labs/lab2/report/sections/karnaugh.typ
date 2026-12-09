@@ -3,6 +3,7 @@
 #let kmap(title, values, marked: ()) = block(breakable: false)[
   #set text(size: 11pt)
   #set par(justify: false, first-line-indent: 0pt)
+  #show table: set block(spacing: 0pt)
   #align(center, strong(title))
   #v(3pt)
   #table(
