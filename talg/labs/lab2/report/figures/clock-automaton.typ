@@ -84,19 +84,21 @@
   set text(size: 12pt)
   set par(justify: false, first-line-indent: 0pt)
 
-  let legend(symbol, first, entries) = grid(
+  let legend(symbol, indices, entries) = grid(
     columns: (auto, 1fr),
+    align: left + top,
     column-gutter: 2mm,
     row-gutter: 1mm,
-    ..entries.enumerate().map(((i, description)) => (symbol(first + i), description)).flatten(),
+    ..indices.zip(entries).map(((i, description)) => (symbol(i), description)).flatten(),
   )
   let s = i => $S_#i$
   let z = i => $z_#i$
 
   grid(
     columns: (1fr,) * 4,
+    align: left + top,
     column-gutter: 6mm,
-    legend(s, 0, (
+    legend(s, range(7), (
       [Текущее время],
       [Коррекция десятков часов],
       [Коррекция единиц часов],
@@ -105,7 +107,7 @@
       [Часы остановлены],
       [Секундомер остановлен],
     )),
-    legend(s, 7, (
+    legend(s, range(7, 13), (
       [Секундомер работает],
       [Будильник],
       [Установка часов будильника],
@@ -113,7 +115,7 @@
       [Выбор мелодии будильника],
       [Выбор мелодии ежечасного сигнала],
     )),
-    legend(z, 0, (
+    legend(z, range(8), (
       [Без импульса],
       [Сбросить признак $m$],
       [Увеличить десятки часов на 1],
@@ -123,19 +125,18 @@
       [Обнулить секундомер],
       [Включить или выключить будильник],
     )),
-    legend(z, 8, (
+    legend(z, (8, 9, 10, 11, 14, 15), (
       [Увеличить часы будильника на 1],
       [Увеличить минуты будильника на 1],
       [Выбрать мелодию будильника],
       [Выбрать мелодию ежечасного сигнала],
-    )) + legend(z, 14, (
       [Запустить или продолжить секундомер],
       [Остановить секундомер с сохранением],
     )),
   )
 
   v(3mm)
-  [
+  align(left)[
     Входы $a$, $b$ и $c$ соответствуют трём отдельным кнопкам.
     $m$ показывает, нужно ли после корректировки дождаться запуска часов.
   ]
