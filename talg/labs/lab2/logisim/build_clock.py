@@ -1,7 +1,6 @@
 """Generate the editable Logisim-evolution schematic for variant 37."""
 
 from dataclasses import dataclass
-from functools import cache
 from itertools import product
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -326,8 +325,8 @@ TRANSITIONS = (
     (3, "B", 3, 4), (3, "C", 4, 0),
     (4, "B", 4, 5), (4, "C", 0, 0, 0), (4, "C", 5, 0, 1),
     (5, "B", 0, 0), (5, "C", 1, 0),
-    (6, "A", 8, 0), (6, "B", 7, 14), (6, "C", 6, 6),
-    (7, "A", 0, 15), (7, "B", 6, 15),
+    (6, "A", 8, 0), (6, "B", 7, 12), (6, "C", 6, 6),
+    (7, "A", 0, 13), (7, "B", 6, 13),
     (8, "A", 12, 0), (8, "B", 8, 7), (8, "C", 9, 0),
     (9, "B", 9, 8), (9, "C", 10, 0),
     (10, "B", 10, 9), (10, "C", 11, 0),
@@ -373,44 +372,90 @@ def event_table():
     return table
 
 
-def minimized_event_functions():
-    """Find a minimum cover for each output, then minimize the literal count."""
-    table = event_table()
-    cubes = []
-    for pattern in product((-1, 0, 1), repeat=7):
-        pins = tuple((6 - i, value) for i, value in enumerate(pattern) if value >= 0)
-        mask = sum(1 << value for value in range(128)
-                   if all((value >> bit) & 1 == expected for bit, expected in pins))
-        cubes.append((len(pins), pattern, mask))
-    cubes.sort()
+# Product terms transcribed from report/sections/karnaugh.typ.
+TRANSITION_TERMS = {
+    "Q0_m0": (
+        "~q2 ~q0 e1 ~e0",
+        "~q2 q0 e0",
+        "~q2 q0 ~e1",
+        "~q3 ~q1 q0 ~e1",
+        "~q3 q2 q0 ~e0",
+        "~q3 q2 q1 ~q0 e1 e0",
+    ),
+    "Q0_m1": (
+        "~q2 ~q0 e1 ~e0",
+        "~q2 q0 e0",
+        "~q2 q0 ~e1",
+        "~q3 ~q1 ~q0 e1 ~e0",
+        "~q3 ~q1 q0 ~e1",
+        "~q3 q2 q0 ~e0",
+        "~q3 q2 q1 ~q0 e1 e0",
+    ),
+    "Q1": (
+        "~q2 ~q1 q0 e1 ~e0",
+        "~q2 q1 e0",
+        "~q2 q1 ~e1",
+        "~q2 q1 ~q0",
+        "~q3 q1 ~e1 ~e0",
+        "~q3 ~q2 ~q0 ~e1 e0",
+        "~q3 q2 q1 e1",
+    ),
+    "Q2_m0": (
+        "~q2 ~q1 ~q0 ~e1 e0",
+        "q2 ~q1 ~q0 e1 e0",
+        "~q3 q1 q0 e1 ~e0",
+        "~q3 q2 ~e1 ~e0",
+        "~q3 q2 ~q1 ~e1",
+        "~q3 q2 q1 e1",
+        "q3 q2 ~q1 ~q0 ~e0",
+    ),
+    "Q2_m1": (
+        "~q2 ~q1 ~q0 ~e1 e0",
+        "q2 ~q1 ~q0 ~e0",
+        "q2 ~q1 ~q0 e1",
+        "~q3 q1 q0 e1 ~e0",
+        "~q3 q2 ~e1 ~e0",
+        "~q3 q2 ~q1 ~e1",
+        "~q3 q2 q1 e1",
+    ),
+    "Q3": (
+        "~q3 q2 q1 ~q0 ~e1 e0",
+        "q3 ~q1 ~q0 ~e0",
+        "q3 ~q1 ~q0 e1",
+        "q3 ~q2",
+    ),
+    "y0": (
+        "~q2 q1 ~q0 e1 e0",
+        "q2 ~q1 ~q0 e1 e0",
+        "~q3 ~q2 ~q1 ~q0 e1 ~e0",
+        "~q3 q2 q1 q0 e0",
+        "q3 ~q1 ~q0 e1 e0",
+    ),
+    "y1": (
+        "~q3 ~q2 ~q1 q0 e1 e0",
+        "~q3 ~q2 q1 ~q0 e1 e0",
+        "~q3 q2 q1 ~q0 e1 ~e0",
+        "q3 ~q1 ~q0 e1 e0",
+        "q3 ~q2 q1 q0 e1 e0",
+    ),
+    "y2": (
+        "~q3 q1 q0 e1 e0",
+        "~q3 q2 ~q0 e1 e0",
+        "~q3 q2 q1 ~q0 e1",
+        "~q3 q2 q1 q0 e0",
+        "q3 ~q2 ~q1 ~q0 e1 e0",
+    ),
+    "y3": (
+        "~q3 q2 q1 e1 e0",
+        "~q3 q2 q1 q0 e0",
+        "q3 ~q2 q0 e1 e0",
+        "q3 ~q2 q1 e1 e0",
+        "q3 q2 ~q1 ~q0 e1 e0",
+    ),
+}
 
-    def cover(ones):
-        candidates = []
-        for size, pattern, mask in cubes:
-            if mask & ~ones == 0 and not any(mask & ~other == 0 for _, _, other in candidates):
-                candidates.append((size, pattern, mask))
-        by_bit = {bit: [c for c in candidates if c[2] & bit]
-                  for i in range(128) if ones & (bit := 1 << i)}
 
-        @cache
-        def search(left):
-            if not left:
-                return 0, 0, ()
-            pivot = min((bit for bit in by_bit if left & bit), key=lambda bit: len(by_bit[bit]))
-            return min((count + 1, literals + size, tuple(sorted((*terms, pattern))))
-                       for size, pattern, mask in by_bit[pivot]
-                       for count, literals, terms in (search(left & ~mask),))
-
-        return search(ones)[2]
-
-    return tuple(
-        tuple(cover(sum(1 << i for i, row in enumerate(table) if (row[column] >> bit) & 1))
-              for bit in range(3, -1, -1))
-        for column in (0, 1)
-    )
-
-
-def sop_gate(c, kind, inputs, out, loc, *, spread=False):
+def sop_gate(c, kind, inputs, out, loc, *, spread=False, stagger=False):
     """Place a medium Logisim gate with optional inverted input ports."""
     count = len(inputs)
     properties = {f"negate{i}": "true" for i, (_, inverted) in enumerate(inputs) if inverted}
@@ -429,46 +474,52 @@ def sop_gate(c, kind, inputs, out, loc, *, spread=False):
             c.wire(bend, lead)
             c.attach(net, lead, "left", distance=20)
         else:
-            c.attach(net, port, "left", distance=40 if spread else 10)
+            distance = 55 if i % 2 else 10
+            c.attach(net, port, "left", distance=distance if stagger else (40 if spread else 10))
     c.attach(out, loc, "right")
 
 
 def logic(project):
     c = Circuit(project, "Transition_Logic", (STATE, EVENT, M), (NEXT, COMMAND), output_x=1750)
-    c.label((90, 45), "Входы")
-    c.label((340, 45), "Разряды состояния и кода кнопки")
-    state_bits = c.split(STATE, 1, 1, 1, 1, outputs=tuple(Net(f"Q{i}") for i in range(4)),
-                         loc=(430, 140))
-    event_bits = c.split(EVENT, 1, 1, outputs=(Net("E0"), Net("E1")), loc=(720, 140))
-    inputs = (*reversed(state_bits), *reversed(event_bits), M)
-    next_terms, command_terms = minimized_event_functions()
-    shared = {}
+    state_bits = tuple(Net(f"q{i}") for i in range(4))
+    event_bits = (Net("e0"), Net("e1"))
+    c.label((290, 45), "Разряды состояния и события")
+    c.split(STATE, 1, 1, 1, 1, outputs=state_bits, loc=(390, 150))
+    c.split(EVENT, 1, 1, outputs=event_bits, loc=(610, 150))
 
-    def realize(out, terms, x, y):
-        c.label((x - 140, y - 60), out.name)
+    nets = {}
+    for column, bit in enumerate((*state_bits, *event_bits)):
+        nets[bit.name] = bit
+        nets["~" + bit.name] = c.gate("NOT Gate", bit, into=Net(f"Not_{bit.name}"),
+                                      loc=(800 + 150 * column, 135))
+
+    def realize(name, x, y):
+        out = Net(name)
+        c.label((x - 125, y - 55), name)
         products = []
-        for i, pattern in enumerate(terms):
-            if pattern not in shared:
-                net = out if len(terms) == 1 else Net(f"{out.name}_{i + 1}")
-                pins = [(signal, value == 0) for signal, value in zip(inputs, pattern) if value >= 0]
-                sop_gate(c, "AND Gate", pins, net, (x, y + 110 * i))
-                shared[pattern] = net
-            products.append(shared[pattern])
-        if len(products) == 1 and products[0] != out:
-            c.gate("Buffer", products[0], into=out, loc=(x, y))
-        elif len(products) > 1:
-            sop_gate(c, "OR Gate", [(net, False) for net in products], out, (x + 140, y + 100))
+        for i, term in enumerate(TRANSITION_TERMS[name], 1):
+            product_net = Net(f"{name}_{i}")
+            pins = [(nets[token], False) for token in term.split()]
+            sop_gate(c, "AND Gate", pins, product_net, (x, y + 100 * (i - 1)),
+                     spread=True, stagger=True)
+            products.append((product_net, False))
+        sop_gate(c, "OR Gate", products, out, (x + 20, y + 100 * len(products) + 15),
+                 stagger=True)
+        return out
 
-    d = tuple(Net(f"D{i}") for i in range(4))
-    for column, (out, terms) in enumerate(zip(reversed(d), next_terms)):
-        realize(out, terms, 300 + 360 * column, 300)
-    c.join(*d, into=NEXT, loc=(1640, 320))
+    c.label((150, 225), "Код следующего состояния")
+    q0_m0, q0_m1, q1, q2_m0, q2_m1, q3 = (
+        realize(name, 290 + 310 * column, 340)
+        for column, name in enumerate(("Q0_m0", "Q0_m1", "Q1", "Q2_m0", "Q2_m1", "Q3"))
+    )
+    c.label((150, 1200), "Выбор при m = 0 и m = 1")
+    q0 = c.mux(M, q0_m0, q0_m1, into=Net("Q0"), loc=(415, 1250))
+    q2 = c.mux(M, q2_m0, q2_m1, into=Net("Q2"), loc=(1310, 1250))
+    c.join(q0, q1, q2, q3, into=NEXT, loc=(1810, 1250))
 
-    c.label((125, 1140), "Четырёхбитный код микрокоманды")
-    command_bits = tuple(Net(f"Y{i}") for i in range(4))
-    for column, (out, terms) in enumerate(zip(reversed(command_bits), command_terms)):
-        realize(out, terms, 300 + 360 * column, 1270)
-    c.join(*command_bits, into=COMMAND, loc=(1640, 1290))
+    c.label((150, 1360), "Код импульсной микрокоманды")
+    command_bits = tuple(realize(f"y{i}", 290 + 310 * i, 1470) for i in range(4))
+    c.join(*command_bits, into=COMMAND, loc=(1610, 1710))
     return c
 
 
@@ -640,13 +691,13 @@ def clock_time(project, digit, hours24):
 
 
 def stopwatch(project, digit):
-    z6, z14, z15 = (COMMANDS[index] for index in (6, 14, 15))
-    c = Circuit(project, "Stopwatch", (CLK, RESET, SEC, z6, z14, z15), (STOPWATCH,),
+    z6, z12, z13 = (COMMANDS[index] for index in (6, 12, 13))
+    c = Circuit(project, "Stopwatch", (CLK, RESET, SEC, z6, z12, z13), (STOPWATCH,),
                 output_x=1450)
     c.position = 8
     running = Net("Running")
-    c.dff(c.all(c.any(running, z14), c.invert(z15)), running)
-    enable = c.all(SEC, running, c.invert(z15))
+    c.dff(c.all(c.any(running, z12), c.invert(z13)), running)
+    enable = c.all(SEC, running, c.invert(z13))
     cells = (("Seconds units", SU, 9, None), ("Seconds tens", ST, 5, None),
              ("Minutes units", MU, 9, None), ("Minutes tens", MT, 5, None))
     bcd_chain(c, digit, enable, cells, clear=z6)

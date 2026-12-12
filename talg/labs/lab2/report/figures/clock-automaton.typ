@@ -44,11 +44,11 @@
     cycle(<s12>, <s0>, output($a$), label-side: right)
     transition(<s0>, output($b$), loop: top, size: 12mm)
 
-    transition(<s6>, <s7>, output($b$, index: 14), bend: 23deg, label-side: left)
-    transition(<s7>, <s6>, output($b$, index: 15), bend: 23deg, label-side: right)
+    transition(<s6>, <s7>, output($b$, index: 12), bend: 23deg, label-side: left)
+    transition(<s7>, <s6>, output($b$, index: 13), bend: 23deg, label-side: right)
     action(<s6>, $c$, 6, right)
     transition(
-      <s7>, (64, 72), (64, 16), <s0>, output($a$, index: 15),
+      <s7>, (64, 72), (64, 16), <s0>, output($a$, index: 13),
       corner-radius: 5mm, label-side: left,
     )
     action(<s7>, $c$, 0, top)
@@ -125,7 +125,7 @@
       [Обнулить секундомер],
       [Включить или выключить будильник],
     )),
-    legend(z, (8, 9, 10, 11, 14, 15), (
+    legend(z, (8, 9, 10, 11, 12, 13), (
       [Увеличить часы будильника на 1],
       [Увеличить минуты будильника на 1],
       [Выбрать мелодию будильника],

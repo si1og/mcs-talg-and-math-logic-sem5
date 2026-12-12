@@ -33,7 +33,7 @@ public class VerifyClock {
 
     private static final int[][] OUTPUT = {
         {0, 0, 1}, {0, 2, 0}, {0, 3, 0}, {0, 4, 0}, {0, 5, 0},
-        {0, 0, 0}, {0, 14, 6}, {15, 15, 0}, {0, 7, 0},
+        {0, 0, 0}, {0, 12, 6}, {13, 13, 0}, {0, 7, 0},
         {0, 8, 0}, {0, 9, 0}, {0, 10, 0}, {0, 11, 0}
     };
 
@@ -229,7 +229,7 @@ public class VerifyClock {
             set("Command", code);
             propagate();
             int expected = switch (code) {
-                case 0, 12, 13 -> 0;
+                case 0, 14, 15 -> 0;
                 default -> 1 << code;
             };
             expect("Z", expected, "decoding command " + code);
