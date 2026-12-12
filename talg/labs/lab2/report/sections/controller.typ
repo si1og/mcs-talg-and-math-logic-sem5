@@ -252,9 +252,18 @@ $lambda(S_i, (e, m))$ – выходную микрокоманду. Их зна
   }).flatten()
 }
 
-#let transition-groups = button-functions.enumerate().map(((state, row)) =>
+#let transition-groups = button-functions.enumerate().map(((state, row)) => {
   transition-rows(state, row)
-)
+})
+#let reserve-rows = range(13, 16).map(state => ([$times times$], [$times$], code(state), code(0)))
+
+#let transition-cells = (transition-groups + (reserve-rows,)).enumerate().map(((index, rows)) => (
+  table.hline(stroke: 1pt),
+  ..rows.flatten().map(cell => table.cell(
+    fill: if calc.odd(index) { luma(241) } else { none },
+    cell,
+  )),
+)).flatten()
 
 #[
   #show figure.where(kind: table): set block(breakable: true)
@@ -266,13 +275,9 @@ $lambda(S_i, (e, m))$ – выходную микрокоманду. Их зна
       table.header(
         table.cell(colspan: 2)[Вход],
         [Текущее состояние], [Следующее состояние],
-        [$e_1 e_0$], [$m$], [$q_3 q_2 q_1 q_0$], [$D_3 D_2 D_1 D_0$],
+        [$e_1 e_0$], [$m$], [$q_3 q_2 q_1 q_0$], [$Q_3 Q_2 Q_1 Q_0$],
       ),
-      ..transition-groups.map(rows => (table.hline(stroke: 0.65pt), ..rows.flatten())).flatten(),
-      table.hline(stroke: 0.65pt),
-      [$times times$], [$times$], code(13), code(0),
-      [$times times$], [$times$], code(14), code(0),
-      [$times times$], [$times$], code(15), code(0),
+      ..transition-cells,
     )),
     kind: table,
     caption: [Двоичная таблица переходов],

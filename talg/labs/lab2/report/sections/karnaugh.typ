@@ -31,7 +31,7 @@
 = Минимизация логики управляющего автомата
 
 Код текущего состояния состоит из четырёх разрядов $q_3 q_2 q_1 q_0$.
-Каждая булева функция $D_i$ задаёт один разряд кода следующего
+Каждая булева функция $Q_i$ задаёт один разряд кода следующего
 состояния по текущему состоянию, событию $e$ и признаку $m$.
 
 Событие $e$ кодируется двумя битами $e_1 e_0$. Код $00$ означает
@@ -41,9 +41,9 @@
 
 == Карты Карно функции переходов
 
-Значения $D_3 D_2 D_1 D_0$ из двоичной таблицы переходов
+Значения $Q_3 Q_2 Q_1 Q_0$ из двоичной таблицы переходов
 располагаются в клетках карт Карно. Строки и столбцы упорядочены
-по коду Грея. Для карты отдельной функции $D_i$ берётся
+по коду Грея. Для карты отдельной функции $Q_i$ берётся
 соответствующий разряд каждой клетки.
 
 #grid(
@@ -77,41 +77,41 @@
 
 В первых трёх картах оба слоя по $m$ совпадают. Звёздочкой отмечена
 клетка $S_4$ для кнопки $c$. При $m = 0$ она содержит $0000$, при
-$m = 1$ – $0101$. Заливкой отмечена группа угловых клеток для $D_0$.
+$m = 1$ – $0101$. Заливкой отмечена группа угловых клеток для $Q_0$.
 
 #pagebreak(weak: true)
 == Построение и минимизация ДНФ
 
 В совершенной ДНФ каждой единичной клетке соответствует конъюнкция
 всех семи входов. Например, при $S_0$, коде кнопки $10$ и $m = 0$
-для $D_0$ получаем слагаемое
+для $Q_0$ получаем слагаемое
 $overline(q_3) overline(q_2) overline(q_1) overline(q_0) e_1 overline(e_0) overline(m)$.
 
 Единицы объединяются в группы размером $2^k$. Соседними считаются
 клетки, у которых меняется один бит, в том числе на краях карты
 и между слоями. В слагаемом остаются постоянные разряды группы.
-Для $D_0$ четыре угла карты кнопки $c$ и оба слоя по $m$ дают
-$overline(q_2) overline(q_0) e_1 overline(e_0)$. Для $D_3$ состояния
+Для $Q_0$ четыре угла карты кнопки $c$ и оба слоя по $m$ дают
+$overline(q_2) overline(q_0) e_1 overline(e_0)$. Для $Q_3$ состояния
 с $q_3 q_2 = 10$ дают единицу при любом событии и значении $m$.
 
 $
-D_3 = & overline(q_3) q_2 q_1 overline(q_0) overline(e_1) e_0 + q_3 overline(q_1) overline(q_0) overline(e_0) \
+Q_3 = & overline(q_3) q_2 q_1 overline(q_0) overline(e_1) e_0 + q_3 overline(q_1) overline(q_0) overline(e_0) \
     & + q_3 overline(q_1) overline(q_0) e_1 + q_3 overline(q_2), \
-D_2 = & overline(q_2) overline(q_1) overline(q_0) overline(e_1) e_0 + q_2 overline(q_1) overline(q_0) overline(e_0) m \
+Q_2 = & overline(q_2) overline(q_1) overline(q_0) overline(e_1) e_0 + q_2 overline(q_1) overline(q_0) overline(e_0) m \
     & + q_2 overline(q_1) overline(q_0) e_1 e_0 + overline(q_3) q_1 q_0 e_1 overline(e_0) \
     & + overline(q_3) q_2 overline(e_1) overline(e_0) + overline(q_3) q_2 overline(q_1) overline(e_1) \
     & + overline(q_3) q_2 q_1 e_1 + q_3 q_2 overline(q_1) overline(q_0) overline(e_0), \
-D_1 = & overline(q_2) overline(q_1) q_0 e_1 overline(e_0) + overline(q_2) q_1 e_0 \
+Q_1 = & overline(q_2) overline(q_1) q_0 e_1 overline(e_0) + overline(q_2) q_1 e_0 \
     & + overline(q_2) q_1 overline(e_1) + overline(q_2) q_1 overline(q_0) \
     & + overline(q_3) q_1 overline(e_1) overline(e_0) + overline(q_3) overline(q_2) overline(q_0) overline(e_1) e_0 \
     & + overline(q_3) q_2 q_1 e_1, \
-D_0 = & overline(q_2) overline(q_0) e_1 overline(e_0) + overline(q_2) q_0 e_0 \
+Q_0 = & overline(q_2) overline(q_0) e_1 overline(e_0) + overline(q_2) q_0 e_0 \
     & + overline(q_2) q_0 overline(e_1) + overline(q_3) overline(q_1) overline(q_0) e_1 overline(e_0) m \
     & + overline(q_3) overline(q_1) q_0 overline(e_1) + overline(q_3) q_2 q_0 overline(e_0) \
     & + overline(q_3) q_2 q_1 overline(q_0) e_1 e_0.
 $
 
-Для $D_3$, $D_2$, $D_1$ и $D_0$ получено 4, 8, 7 и 7 слагаемых
+Для $Q_3$, $Q_2$, $Q_1$ и $Q_0$ получено 4, 8, 7 и 7 слагаемых
 соответственно.
 
 #pagebreak(weak: true)
