@@ -202,22 +202,39 @@ public class VerifyClock {
                 for (int button = -1; button < 3; button++) {
                     set("State", s);
                     set("M", m);
-                    for (int i = 0; i < 3; i++) {
-                        set("Key" + "ABC".charAt(i), i == button ? 1 : 0);
-                    }
+                    int eventCode = switch (button) {
+                        case 0 -> 0b01;
+                        case 1 -> 0b11;
+                        case 2 -> 0b10;
+                        default -> 0b00;
+                    };
+                    set("Event", eventCode);
                     propagate();
                     int next = s > 12 ? 0 : button == -1 ? s : NEXT[s][button];
                     if (s == 4 && m == 1 && button == 2) {
                         next = 5;
                     }
                     int z = button == -1 || s > 12 ? 0 : OUTPUT[s][button];
-                    String context = "transition S" + s + ", event " + button + ", m=" + m;
+                    String context = "transition S" + s + ", event code " + eventCode + ", m=" + m;
                     expect("Next", next, context);
-                    expect("Z", z == 0 ? 0 : 1 << z, context);
+                    expect("Command", z, context);
                 }
             }
         }
         System.out.println("Transition Logic: all 128 state/condition/input cases passed.");
+    }
+
+    private void verifyCommandDecoder() {
+        for (int code = 0; code < 16; code++) {
+            set("Command", code);
+            propagate();
+            int expected = switch (code) {
+                case 0, 12, 13 -> 0;
+                default -> 1 << code;
+            };
+            expect("Z", expected, "decoding command " + code);
+        }
+        System.out.println("Command Decoder: all 16 command codes passed.");
     }
 
     private void verifyCorrection() {
@@ -489,6 +506,7 @@ public class VerifyClock {
             }
             var project = new Project(file);
             new VerifyClock(project, "Transition_Logic").verifyTransitions();
+            new VerifyClock(project, "Command_Decoder").verifyCommandDecoder();
             new VerifyClock(project, "Timebase").verifyTimebase();
             new VerifyClock(project, "Melody_Player").verifyPitches();
             var clock = new VerifyClock(project, "Clock37");

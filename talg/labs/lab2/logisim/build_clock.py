@@ -1,6 +1,8 @@
 """Generate the editable Logisim-evolution schematic for variant 37."""
 
 from dataclasses import dataclass
+from functools import cache
+from itertools import product
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -299,9 +301,10 @@ class Circuit:
 CLK, RESET = Net("Clk"), Net("Reset")
 A, B, C = (Net(name) for name in "ABC")
 EVENTS = tuple(Net(f"Key{letter}") for letter in "ABC")
+EVENT, EVENT_CODES = Net("Event", 2), {"A": 1, "B": 3, "C": 2}
 STATE, NEXT = Net("State", 4), Net("Next", 4)
 M, STOPPED = Net("M"), Net("Stopped")
-Z = Net("Z", 16)
+COMMAND, Z = Net("Command", 4), Net("Z", 16)
 COMMANDS = tuple(Net(f"Z{i}") for i in range(16))
 SEC, AUTO, MANUAL = Net("Second"), Net("Auto"), Net("ManualSec")
 TIME, STOPWATCH, ALARM = (Net(name, 16) for name in ("Time", "Stopwatch", "AlarmTime"))
@@ -331,6 +334,7 @@ TRANSITIONS = (
     (11, "B", 11, 10), (11, "C", 8, 0),
     (12, "A", 0, 0), (12, "B", 12, 11),
 )
+ACTIVE_COMMANDS = tuple(sorted({row[3] for row in TRANSITIONS} - {0}))
 
 
 def button_edge(project):
@@ -360,43 +364,149 @@ def buttons(project, edge):
     return c
 
 
-def logic(project):
-    c = Circuit(project, "Transition_Logic", (STATE, *EVENTS, M), (NEXT, Z),
-                output_x=1570, columns=6, spacing=(220, 110))
-    c.section("Decode current state")
-    in_state = [c.equals(STATE, state) for state in range(13)]
-    event = dict(zip("ABC", EVENTS))
-    no_m = c.invert(M)
-    drives = [[] for _ in range(4)]
-    outputs = [[] for _ in COMMANDS]
-    moves = []
-    c.section("Transitions selected by button and m")
+def event_table():
+    table = [(state if state < 13 else 0, 0)
+             for state, _, _ in product(range(16), range(4), range(2))]
     for before, button, after, code, *guard in TRANSITIONS:
-        terms = [in_state[before], event[button]]
-        if guard:
-            terms.append(M if guard[0] else no_m)
-        selected = c.all(*terms)
-        if code:
-            outputs[code].append(selected)
-        if before != after:
-            moves.append(selected)
-            for bit, values in enumerate(drives):
-                if after & (1 << bit):
-                    values.append(selected)
-    c.section("Next-state bits D0-D3")
-    hold = c.all(c.invert(c.any(*moves)), c.invert(c.greater(STATE, 12)))
-    state_bits = c.split(STATE, 1, 1, 1, 1)
-    c.join(*(c.any(*terms, c.all(hold, bit))
-             for terms, bit in zip(drives, state_bits)), into=NEXT)
-    c.section("Output microcommands")
-    c.join(*(c.any(*terms) for terms in outputs), into=Z)
+        for m in guard or (0, 1):
+            table[(before << 3) | (EVENT_CODES[button] << 1) | m] = after, code
+    return table
+
+
+def minimized_event_functions():
+    """Find a minimum cover for each output, then minimize the literal count."""
+    table = event_table()
+    cubes = []
+    for pattern in product((-1, 0, 1), repeat=7):
+        pins = tuple((6 - i, value) for i, value in enumerate(pattern) if value >= 0)
+        mask = sum(1 << value for value in range(128)
+                   if all((value >> bit) & 1 == expected for bit, expected in pins))
+        cubes.append((len(pins), pattern, mask))
+    cubes.sort()
+
+    def cover(ones):
+        candidates = []
+        for size, pattern, mask in cubes:
+            if mask & ~ones == 0 and not any(mask & ~other == 0 for _, _, other in candidates):
+                candidates.append((size, pattern, mask))
+        by_bit = {bit: [c for c in candidates if c[2] & bit]
+                  for i in range(128) if ones & (bit := 1 << i)}
+
+        @cache
+        def search(left):
+            if not left:
+                return 0, 0, ()
+            pivot = min((bit for bit in by_bit if left & bit), key=lambda bit: len(by_bit[bit]))
+            return min((count + 1, literals + size, tuple(sorted((*terms, pattern))))
+                       for size, pattern, mask in by_bit[pivot]
+                       for count, literals, terms in (search(left & ~mask),))
+
+        return search(ones)[2]
+
+    return tuple(
+        tuple(cover(sum(1 << i for i, row in enumerate(table) if (row[column] >> bit) & 1))
+              for bit in range(3, -1, -1))
+        for column in (0, 1)
+    )
+
+
+def sop_gate(c, kind, inputs, out, loc, *, spread=False):
+    """Place a medium Logisim gate with optional inverted input ports."""
+    count = len(inputs)
+    properties = {f"negate{i}": "true" for i, (_, inverted) in enumerate(inputs) if inverted}
+    c.component("Gates", kind, loc, inputs=count, **properties)
+    x, y = loc
+    for i, (net, inverted) in enumerate(inputs):
+        if count <= 3:
+            offset = 20 * (i - count // 2 + (count == 2 and i == 1))
+        else:
+            offset = 10 * (i - count // 2 + (count % 2 == 0 and i >= count // 2))
+        port = (x - 50 - (10 if inverted else 0), y + offset)
+        if spread and i in (0, count - 1):
+            bend = (x - 70, y + offset)
+            lead = (bend[0], bend[1] + (-10 if i == 0 else 10))
+            c.wire(port, bend)
+            c.wire(bend, lead)
+            c.attach(net, lead, "left", distance=20)
+        else:
+            c.attach(net, port, "left", distance=40 if spread else 10)
+    c.attach(out, loc, "right")
+
+
+def logic(project):
+    c = Circuit(project, "Transition_Logic", (STATE, EVENT, M), (NEXT, COMMAND), output_x=1750)
+    c.label((90, 45), "Входы")
+    c.label((340, 45), "Разряды состояния и кода кнопки")
+    state_bits = c.split(STATE, 1, 1, 1, 1, outputs=tuple(Net(f"Q{i}") for i in range(4)),
+                         loc=(430, 140))
+    event_bits = c.split(EVENT, 1, 1, outputs=(Net("E0"), Net("E1")), loc=(720, 140))
+    inputs = (*reversed(state_bits), *reversed(event_bits), M)
+    next_terms, command_terms = minimized_event_functions()
+    shared = {}
+
+    def realize(out, terms, x, y):
+        c.label((x - 140, y - 60), out.name)
+        products = []
+        for i, pattern in enumerate(terms):
+            if pattern not in shared:
+                net = out if len(terms) == 1 else Net(f"{out.name}_{i + 1}")
+                pins = [(signal, value == 0) for signal, value in zip(inputs, pattern) if value >= 0]
+                sop_gate(c, "AND Gate", pins, net, (x, y + 110 * i))
+                shared[pattern] = net
+            products.append(shared[pattern])
+        if len(products) == 1 and products[0] != out:
+            c.gate("Buffer", products[0], into=out, loc=(x, y))
+        elif len(products) > 1:
+            sop_gate(c, "OR Gate", [(net, False) for net in products], out, (x + 140, y + 100))
+
+    d = tuple(Net(f"D{i}") for i in range(4))
+    for column, (out, terms) in enumerate(zip(reversed(d), next_terms)):
+        realize(out, terms, 300 + 360 * column, 300)
+    c.join(*d, into=NEXT, loc=(1640, 320))
+
+    c.label((125, 1140), "Четырёхбитный код микрокоманды")
+    command_bits = tuple(Net(f"Y{i}") for i in range(4))
+    for column, (out, terms) in enumerate(zip(reversed(command_bits), command_terms)):
+        realize(out, terms, 300 + 360 * column, 1270)
+    c.join(*command_bits, into=COMMAND, loc=(1640, 1290))
     return c
 
 
-def controller(project, transition_logic):
+def encode_event(c, *, x, y):
+    # The upstream arbiter forwards at most one key pulse.
+    key_a, key_b, key_c = EVENTS
+    low = c.gate("OR Gate", key_a, key_b, into=Net("E0"), loc=(x, y))
+    high = c.gate("OR Gate", key_b, key_c, into=Net("E1"), loc=(x, y + 90))
+    c.join(low, high, into=EVENT, loc=(x + 140, y + 60))
+    c.label((x - 100, y - 55), "Код кнопки: a=01, b=11, c=10")
+
+
+def command_decoder(project):
+    c = Circuit(project, "Command_Decoder", (COMMAND,), (Z,), output_x=1190)
+    c.label((280, 45), "Разряды кода микрокоманды")
+    bits = tuple(Net(f"Y{i}") for i in range(4))
+    c.split(COMMAND, 1, 1, 1, 1, outputs=bits, loc=(410, 150))
+    negated = tuple(c.gate("NOT Gate", bit, into=Net(f"Not{bit.name}"),
+                           loc=(580 + 170 * i, 120)) for i, bit in enumerate(bits))
+    c.label((150, 225), "Импульсные выходы")
+    for i, code in enumerate(ACTIVE_COMMANDS):
+        row, column = divmod(i, 3)
+        pins = [(bit if code & (1 << position) else negated[position], False)
+                for position, bit in enumerate(bits)]
+        sop_gate(c, "AND Gate", pins, COMMANDS[code],
+                 (320 + 270 * column, 290 + 100 * row), spread=True)
+    zero = c.constant(0, loc=(1010, 240))
+    c.join(*(net if code in ACTIVE_COMMANDS else zero for code, net in enumerate(COMMANDS)),
+           into=Z, loc=(1040, 630))
+    return c
+
+
+def controller(project, transition_logic, decoder):
     c = Circuit(project, "Controller", (CLK, RESET, *EVENTS), (STATE, Z, M, STOPPED),
                 output_x=1500)
     c.module(transition_logic, (490, 180))
+    encode_event(c, x=440, y=350)
+    c.module(decoder, (1080, 365))
     c.constant(0, loc=(590, 150))
     c.label((680, 120), "Four D flip-flops store the state")
     c.position = 8
@@ -673,7 +783,7 @@ def main():
     top = Circuit(project, "Clock37")
     keys = buttons(project, button_edge(project))
     f = logic(project)
-    control = controller(project, f)
+    control = controller(project, f, command_decoder(project))
     timer = timebase(project)
     digit = decimal_digit(project)
     hours24 = hours(project, digit)
