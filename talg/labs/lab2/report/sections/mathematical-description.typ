@@ -1,4 +1,3 @@
-#import "../figures/clock-structure.typ": clock-structure
 #import "controller.typ": binary, button-functions
 
 = Математическое описание
@@ -8,18 +7,6 @@
   #include "controller.typ"
 ]
 
-#pagebreak(weak: true)
-== Структурная схема часов
-
-Структурная схема электронных часов приведена
-на рис.~#ref(<fig:clock-structure>, supplement: none).
-
-#figure(clock-structure(), caption: [Структурная схема электронных часов]) <fig:clock-structure>
-
-Одноимённые открытые выводы обозначают один сигнал. Синхронные
-блоки используют общий тактовый сигнал и общий сброс.
-
-#pagebreak(weak: true)
 == Управляющие воздействия
 
 === Импульсные микрокоманды
@@ -41,7 +28,8 @@
 - $z_(12)$ – запустить или продолжить отсчёт секундомера.
 - $z_(13)$ – остановить секундомер и сохранить показание.
 
-Двоичные коды команд приведены в табл.~#ref(<tab:output-codes>, supplement: none).
+Соответствие команд двоичным кодам приведено в табл.~#ref(<tab:output-codes>, supplement: none).
+Условия выдачи команд приведены в табл.~#ref(<tab:clock-outputs>, supplement: none).
 
 #let output-cells = button-functions.enumerate().map(((state, row)) => (
   table.hline(stroke: 1pt),
@@ -71,7 +59,6 @@
   ) <tab:clock-outputs>
 ]
 
-#pagebreak(weak: true)
 === Потенциальные микрокоманды
 
 Потенциальная микрокоманда – управляющий сигнал, который равен 1,
@@ -90,6 +77,7 @@
 
 Если $P_4 = P_5 = P_6 = 0$, индикаторы показывают текущее время.
 Сигналы $P_3$–$P_0$ соответствуют разрядам шины `Selected`.
+Их значения и сигналы выбора показаний приведены в табл.~#ref(<tab:display-control>, supplement: none).
 
 #figure(
   text(size: 11pt, table(
@@ -114,20 +102,19 @@
 
 Минимизированные функции по разрядам состояния.
 $
-P_0 = & overline(q_3) q_2 overline(q_1) overline(q_0) + q_3 overline(q_2) q_1 overline(q_0), \
-P_1 = & overline(q_3) overline(q_2) q_1 q_0 + q_3 overline(q_2) q_1 overline(q_0), \
-P_2 = & overline(q_3) overline(q_2) q_1 overline(q_0) + q_3 overline(q_2) overline(q_1) q_0, \
+P_0 = & overline(q_3) q_2 overline(q_1) overline(q_0) or q_3 overline(q_2) q_1 overline(q_0), \
+P_1 = & overline(q_3) overline(q_2) q_1 q_0 or q_3 overline(q_2) q_1 overline(q_0), \
+P_2 = & overline(q_3) overline(q_2) q_1 overline(q_0) or q_3 overline(q_2) overline(q_1) q_0, \
 P_3 = & overline(q_2) overline(q_1) q_0, \
 P_4 = & overline(q_3) q_2 q_1, \
-P_5 = & q_3 overline(q_2) overline(q_0) + q_3 overline(q_2) overline(q_1), \
-P_6 = & q_3 overline(q_2) q_1 q_0 + q_3 q_2 overline(q_1) overline(q_0)
+P_5 = & q_3 overline(q_2) overline(q_0) or q_3 overline(q_2) overline(q_1), \
+P_6 = & q_3 overline(q_2) q_1 q_0 or q_3 q_2 overline(q_1) overline(q_0)
 $
 
 Уровни `Stopped`, `Running`, `AlarmOn` и `Playing` хранятся
 в отдельных триггерах. Они разрешают или запрещают отсчёт,
 срабатывание будильника и воспроизведение звука.
 
-#pagebreak(weak: true)
 #[
   #set heading(offset: 1)
   #include "karnaugh.typ"
