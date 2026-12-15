@@ -33,7 +33,7 @@
     "figures/logisim/" + name + ".png"
   }
   block(width: 100%, breakable: false)[
-    #align(center, strong(name))
+    #align(center, strong(if name == "Clock37" { [Верхний лист] } else { name }))
     #v(2mm)
     #image(file, width: 100%)
   ]
@@ -46,8 +46,7 @@
 )
 
 #page("a1", margin: 15mm, numbering: "1")[
-  #heading(numbering: none)[Приложение] <fig:clock37-logisim>
-  #align(center, strong[Функциональная схема часов])
+  #heading(numbering: none)[Приложение. Полная схема] <fig:clock37-logisim>
   #v(7mm)
   #grid(
     columns: (1fr, 1fr, 1fr),

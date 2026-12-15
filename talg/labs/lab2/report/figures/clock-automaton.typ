@@ -13,9 +13,10 @@
   let output(input, index: 0) = [#input / $z_#index$]
   let action(s, input, index, side, idle: none) = {
     let command = output(input, index: index)
-    let caption = if idle == none { command } else {
-      align(center, stack(dir: ttb, spacing: 2pt, command, output(idle)))
-    }
+    let entries = (command,)
+    if idle != none { entries.push(output(idle)) }
+    entries.push(output($emptyset$))
+    let caption = align(center, stack(dir: ttb, spacing: 2pt, ..entries))
     transition(s, caption, loop: side, size: 15mm)
   }
 
@@ -40,9 +41,9 @@
     transition((8, 0), <s0>, snap-to: (none, auto))
     cycle(<s0>, <s6>, output($a$), label-side: right)
     cycle(<s6>, <s8>, output($a$), label-side: left)
-    cycle(<s8>, <s12>, output($a$), label-side: left, label-pos: 67%)
+    cycle(<s8>, <s12>, output($a$), label-side: right, label-pos: 57%)
     cycle(<s12>, <s0>, output($a$), label-side: right)
-    transition(<s0>, output($b$), loop: top, size: 12mm)
+    action(<s0>, $b$, 0, top)
 
     transition(<s6>, <s7>, output($b$, index: 12), bend: 23deg, label-side: left)
     transition(<s7>, <s6>, output($b$, index: 13), bend: 23deg, label-side: right)
@@ -117,7 +118,7 @@
     )),
     legend(z, range(8), (
       [Без импульса],
-      [Сбросить признак $m$],
+      [Обнулить $m$],
       [Увеличить десятки часов на 1],
       [Увеличить единицы часов на 1],
       [Увеличить десятки минут на 1, $m := 1$],
@@ -137,7 +138,7 @@
 
   v(3mm)
   align(left)[
-    Входы $a$, $b$ и $c$ соответствуют трём отдельным кнопкам.
+    Входы $a$, $b$ и $c$ соответствуют трём кнопкам, $emptyset$ – отсутствию нажатия.
     $m$ показывает, нужно ли после корректировки дождаться запуска часов.
   ]
 }

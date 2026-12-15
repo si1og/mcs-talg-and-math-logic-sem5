@@ -14,7 +14,7 @@
 Импульсная микрокоманда – управляющий сигнал длительностью один такт,
 который запускает однократное действие исполнительного блока.
 - $z_(0)$ – импульс отсутствует.
-- $z_(1)$ – сбросить признак корректировки минут $m$.
+- $z_(1)$ – обнулить $m$.
 - $z_(2)$ – увеличить десятки часов на 1.
 - $z_(3)$ – увеличить единицы часов на 1.
 - $z_(4)$ – увеличить десятки минут на 1 и установить $m = 1$.
@@ -100,16 +100,48 @@
   caption: [Двоичная таблица потенциальных микрокоманд],
 ) <tab:display-control>
 
-Минимизированные функции по разрядам состояния.
+По данным таблицы~#ref(<tab:display-control>, supplement: none) для сигналов
+$P_0$–$P_6$ получены следующие выражения.
+#[
+#show math.equation.where(block: true): set align(left)
 $
-P_0 = & overline(q_3) q_2 overline(q_1) overline(q_0) or q_3 overline(q_2) q_1 overline(q_0), \
-P_1 = & overline(q_3) overline(q_2) q_1 q_0 or q_3 overline(q_2) q_1 overline(q_0), \
-P_2 = & overline(q_3) overline(q_2) q_1 overline(q_0) or q_3 overline(q_2) overline(q_1) q_0, \
-P_3 = & overline(q_2) overline(q_1) q_0, \
-P_4 = & overline(q_3) q_2 q_1, \
-P_5 = & q_3 overline(q_2) overline(q_0) or q_3 overline(q_2) overline(q_1), \
-P_6 = & q_3 overline(q_2) q_1 q_0 or q_3 q_2 overline(q_1) overline(q_0)
+P_0 & = overline(q_3) q_2 overline(q_1) thin overline(q_0) or q_3 overline(q_2) q_1 overline(q_0),
 $
+
+$
+P_1 & = overline(q_3) thin overline(q_2) q_1 q_0 or q_3 overline(q_2) q_1 overline(q_0),
+$
+
+$
+P_2 & = overline(q_3) thin overline(q_2) q_1 overline(q_0) or q_3 overline(q_2) thin overline(q_1) q_0,
+$
+
+$
+P_3 & = overline(q_3) thin overline(q_2) thin overline(q_1) q_0 or q_3 overline(q_2) thin overline(q_1) q_0 = (overline(q_3) or q_3) overline(q_2) thin overline(q_1) q_0 = overline(q_2) thin overline(q_1) q_0,
+$
+
+$
+P_4 & = overline(q_3) q_2 q_1 overline(q_0) or overline(q_3) q_2 q_1 q_0 = overline(q_3) q_2 q_1 (overline(q_0) or q_0) = overline(q_3) q_2 q_1,
+$
+
+$
+P_5 & = q_3 overline(q_2) thin overline(q_1) thin overline(q_0) or q_3 overline(q_2) thin overline(q_1) q_0 or q_3 overline(q_2) q_1 overline(q_0)
+    = q_3 overline(q_2) [
+          (overline(q_1) thin overline(q_0) or overline(q_1) q_0)
+          or (overline(q_1) thin overline(q_0) or q_1 overline(q_0))
+        ] = \
+    & = q_3 overline(q_2) [
+          overline(q_1) overbrace((overline(q_0) or q_0), 1)
+          or overbrace((overline(q_1) or q_1), 1) overline(q_0)
+        ]
+    = q_3 overline(q_2) [overline(q_1) or overline(q_0)]
+    = q_3 overline(q_2) thin overline(q_1) or q_3 overline(q_2) thin overline(q_0),
+$
+
+$
+P_6 & = q_3 overline(q_2) q_1 q_0 or q_3 q_2 overline(q_1) thin overline(q_0).
+$
+]
 
 Уровни `Stopped`, `Running`, `AlarmOn` и `Playing` хранятся
 в отдельных триггерах. Они разрешают или запрещают отсчёт,
